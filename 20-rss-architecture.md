@@ -1988,6 +1988,14 @@ case "$1" in
 esac
 ```
 
+**Stopping:** the shipped `S31raptor` (and `S31raptor-webcam`) stop each
+daemon with SIGTERM and wait up to 3 s, then SIGKILL it and wait up to
+5 s more for the process to be gone. A killed rvd still holds the ISP and
+the sensor until its teardown ends; starting a new one over it fails in
+`AddSensor` (-16, "busy") and leaves the camera without video until the
+next restart. The example above is the minimal shape; read `config/S31raptor`
+for the real sequence (ring gate, watch loop, hooks).
+
 **Core vs. optional daemons:** The default init script starts the five
 core daemons unconditionally: RVD, RAD, ROD, RSD, and RIC. The
 remaining daemons (RHD, RMR, RMD, RTD, RWD, RWC) are optional -- enable
@@ -2320,6 +2328,16 @@ cpu_affinity = 1
 ```
 
 ### 7.3 Scheduling Policy
+
+Every daemon runs as `SCHED_OTHER` by default (`sched_priority = -1`).
+The values below are the commented-out examples in the sample
+`raptor.conf`, not defaults, and no measurement stands behind them.
+`sched_priority` is applied to the daemon's main thread before it
+creates any other, so every later thread inherits it, libimp's included
+(libimp still sets its own FIFO/RR 99 threads itself). On T32 cameras in
+IVDC mode, `[rvd] sched_priority = 2` kept the sub stream at full rate
+on 7.x kernels in QEMU (T32LQ, 20 -> 30 fps); 1 is not enough, because the ISP firmware kthread runs at
+FIFO 1.
 
 - RVD: `SCHED_FIFO` priority 50 -- highest, must never be preempted by
   other daemons during frame processing

@@ -173,7 +173,7 @@ For multi-sensor, use `[sensor1_stream0]`, `[sensor1_stream1]`, etc.
 | `ip_delta` | int | `-1` | QP delta I vs P frames (T31+, -1=SDK default) |
 | `pb_delta` | int | `-1` | QP delta P vs B frames (T31+, -1=SDK default) |
 | `max_psnr` | int | `0` | PSNR quality cap for capped modes (T31+) |
-| `nr_vbs` | int | `2` | Number of VBs for framesource |
+| `nr_vbs` | int | `2` | Number of VBs for framesource. Unset, rvd rebuilds a stream with one buffer when it gets no frames: at once if the framesource refuses to enable (a channel 0 in the ISP's one-buffer schedule, `BR2_ISP_CH0_PRE_DEQUEUE_TIME`, refuses 2), otherwise after 6 s. A value set here is used as is. |
 | `ivdc` | bool | `false` | ISP-VPU Direct Connect (T23+, reduces rmem) |
 | `osd_enabled` | bool | `true` | Per-stream OSD enable |
 | `jpeg` | bool | `true` | Per-stream JPEG snapshot enable |

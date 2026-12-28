@@ -143,7 +143,7 @@ healthy pipeline; the ring consumer guide covers the semantics.
 | `stream-start <ch>` | Start stopped stream |
 | `stream-restart <ch>` | Restart stream (stop + start) |
 | `set-codec <ch> <h264\|h265>` | Change codec (restarts stream) |
-| `set-resolution <ch> <w> <h>` | Change resolution (restarts stream) |
+| `set-resolution <ch> <w> <h>` | Change resolution (restarts stream). Width is rounded down to a multiple of 16 and height down to an even number; a size larger than the sensor is refused before anything stops. The framesource scaler is turned on whenever the size differs from the sensor's and off again at full size. If the new size fails to start, the old one, its snapshot channel included, comes back and the reply is an error. Some chips set a floor: the T30 needs a width of at least 256. |
 | `set-jpeg-quality <ch> <1-100>` | Change JPEG quality (restarts channel) |
 | `request-idr [ch]` | Request immediate keyframe |
 | `request-pskip <ch>` | Request P-skip frame |
