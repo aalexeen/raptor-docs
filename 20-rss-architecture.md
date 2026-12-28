@@ -438,6 +438,12 @@ sinks. Multiple consumers can attach to the same ring simultaneously.
   discarded and held to the next keyframe while independently
   decodable audio is retained, so video recovery does not punch an
   avoidable hole in the sound.
+- **One write per NAL unit (TCP)**: on interleaved TCP and RTSPS
+  connections the RTP packets of one NAL unit are gathered, up to 16 KB,
+  and written at once, so the network stack (and TLS) runs once per
+  NAL unit instead of once per packet. A failed write ends that frame
+  for that client. Each TCP client that plays video holds a 16 KB
+  buffer, allocated on first use; UDP clients never allocate it.
 - **Send architecture (audio)**: Audio rides the sendq with priority
   draining — queued audio entries are drained between video NAL sends
   (every ~10 packets during large frames) and by the send thread, so
@@ -2330,6 +2336,10 @@ cpu_affinity = 1
 ### 7.3 Scheduling Policy
 
 Every daemon runs as `SCHED_OTHER` by default (`sched_priority = -1`).
+The init scripts start rvd at `nice -10` on kernels other than 3.x and
+4.x: the newer scheduler otherwise gives one busy process the same CPU
+share as the video (T23N, four busy loops: 920 -> 1018 of 1000 main
+frames per 40 s).
 The values below are the commented-out examples in the sample
 `raptor.conf`, not defaults, and no measurement stands behind them.
 `sched_priority` is applied to the daemon's main thread before it

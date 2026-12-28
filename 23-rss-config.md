@@ -90,6 +90,7 @@ Video producer selection for RVD.
 |-----|------|---------|-------------|
 | `video_backend` | string | `imp` | `imp` (Ingenic SDK pipeline, the default — an omitted key behaves identically) or `v4l2` (opt-in V4L2 NV12 capture → DMA-BUF → OpenIMP H.264, currently a T41 main-stream path) |
 | `video_device` | string | `/dev/video0` | Capture device for the V4L2 backend |
+| `enc_pool_kb` | int | `0` | T23: encoder bitstream pool in rmem, in KB. `0` keeps libimp's own size (about 2 MB at 720p). With `[ring] refmode` only the JPEG channels use it, so it must still hold one JPEG frame at its largest |
 | `vui_full_range` | bool | `true` | Correct the SPS VUI to declare full-range video. The ISP hands the encoder full-range pixels (coded luma spans 0–255) but the encoder's VUI declares limited range, so a spec-honoring player rescales 16–235 and clips both ends. Length-preserving single-bit edit at frame fetch, both codecs |
 | `vui_matrix` | string | `smpte170m` | Colour matrix to declare in the SPS VUI: `smpte170m`/`bt601` (6), `bt470bg` (5), `bt709` (1), `unspecified` (2), or `keep` (leave the encoder's value). The ISP converts with its BT.601 full-range table (firmware boot default; nothing in the stack reprograms it) while the encoder declares BT.709, so players reconstruct hues with the wrong matrix |
 
@@ -479,6 +480,7 @@ OSD global settings for ROD.
 |-----|------|---------|-------------|
 | `enabled` | bool | `true` | Enable OSD system |
 | `isp_osd` | bool | `false` | Use ISP OSD instead of IPU OSD (T23/T32/T40/T41) |
+| `pool_kb` | int | `0` | rmem for OSD bitmaps, in KB, rounded up to 64 KB. `0` sizes it from the elements, at least 448 KB; a set value replaces both, floor included. Allocated twice on SoCs with an ISP OSD (T23), so a camera without OSD can win back memory here |
 | `font` | string | `/usr/share/fonts/default.ttf` | Font file path |
 | `font_size` | int | `24` | Default font size |
 | `font_color` | string | `0xFFFFFFFF` | Default text color (BGRA hex) |
@@ -1065,8 +1067,11 @@ target to `stderr`.
 
 ### Per-Daemon Sections: `[rvd]`, `[rsd]`, `[rsd-555]`, `[rad]`, `[rod]`, `[rhd]`, `[rwd]`, `[rwc]`, `[rmr]`, `[rmd]`, `[rtd]`, `[rfs]`, `[rsp]`, `[ric]`
 
-CPU affinity and real-time scheduling. Only meaningful on dual-core
-SoCs (T40, T41, A1).
+CPU affinity and real-time scheduling. `cpu_affinity` only means
+something on dual-core SoCs (T40, T41, A1); `sched_priority` works on
+every SoC. Separately, `S31raptor` and `S31raptor-webcam` start rvd at
+`nice -10` on every kernel except 3.x and 4.x, where the scheduler gives
+a busy process the same share as the video.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
