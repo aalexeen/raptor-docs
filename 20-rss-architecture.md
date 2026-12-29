@@ -812,15 +812,30 @@ sinks. Multiple consumers can attach to the same ring simultaneously.
 - **Audio**: 16kHz mono 16-bit PCM via custom UAC1 mic kernel function
   (no ALSA). L16 byte-swap (network→little-endian) done in daemon.
   Isochronous IN endpoint, 32 bytes per 1ms USB frame.
-- **Kernel**: Requires patched `g_webcam` module with bulk UVC endpoint,
-  H.264 framebased descriptors, and `f_uac_mic.c` composite function.
+- **Kernel**: 3.10/4.4 use the patched `g_webcam` module with bulk UVC
+  endpoint, H.264 framebased descriptors, and `f_uac_mic.c` composite
+  function. Mainline kernels (7.x) have no `g_webcam`: `S31raptor-webcam`
+  builds the gadget through configfs from the stock `usb_f_uvc`,
+  `usb_f_uac1` and `usb_f_acm` functions (UVC with MJPEG and H.264, the
+  microphone, the serial console), sized from the rings and fitted to
+  the USB frames keeping the sensor's shape. That gadget is
+  isochronous: rwc sizes the payload as the endpoint's maxpacket times
+  mult and paces frames itself; H.264 is offered at 30 fps only, since a
+  stream cannot drop frames. The microphone is the f_uac1 sound card
+  (`UAC1Gadget`), written with plain PCM ioctls, mono S16_LE 16 kHz.
   `CONFIG_MEDIA_SUPPORT=m` (must be module, not built-in — built-in
   breaks I2C on Ingenic due to V4L2/tx-isp symbol conflicts).
 - **USB setup**: `modprobe g_webcam` → `usb-role -m device` →
   `echo connect > .../soft_connect`. RWC must be running before host
   connects (handles UVC control requests from the host).
-- **Config**: `[webcam]` section — `enabled`, `device`, `jpeg_stream`,
-  `h264_stream`, `buffers`, `audio`, `audio_stream`.
+- **Ring reading**: rwc registers as a reader of the ring it streams, so
+  an idle JPEG encoder or an `on_demand` video stream starts for it, and
+  asks for a second keyframe ten frames in, since a host can miss the
+  first one. After an overrun, a transfer error or a dropped frame it
+  resumes on the next IDR.
+- **Config**: `[webcam]` section — `enabled`, `device` (`auto`),
+  `jpeg_stream`, `h264_stream`, `buffers`, `audio`, `audio_stream`,
+  `console`, `maxpacket`.
 - **Dependencies**: librss_ipc, librss_common. No HAL, no TLS, no compy.
 - **Why separate**: USB gadget state is independent from network
   streaming. Isolating webcam keeps the RTSP/WebRTC path unaffected.

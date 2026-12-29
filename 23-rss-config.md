@@ -175,6 +175,8 @@ For multi-sensor, use `[sensor1_stream0]`, `[sensor1_stream1]`, etc.
 | `pb_delta` | int | `-1` | QP delta P vs B frames (T31+, -1=SDK default) |
 | `max_psnr` | int | `0` | PSNR quality cap for capped modes (T31+) |
 | `nr_vbs` | int | `2` | Number of VBs for framesource. Unset, rvd rebuilds a stream with one buffer when it gets no frames: at once if the framesource refuses to enable (a channel 0 in the ISP's one-buffer schedule, `BR2_ISP_CH0_PRE_DEQUEUE_TIME`, refuses 2), otherwise after 6 s. A value set here is used as is. |
+| `on_demand` | bool | `false` | Encode only while something reads the stream's ring (a registered reader: rsd, rwd, rwc, rmr...); the framesource stays enabled. Available on `[stream0]`/`[stream1]` as on extra streams |
+| `linger` | int | `5` | Seconds an `on_demand` encoder keeps running after its last reader leaves |
 | `ivdc` | bool | `false` | ISP-VPU Direct Connect (T23+, reduces rmem) |
 | `osd_enabled` | bool | `true` | Per-stream OSD enable |
 | `jpeg` | bool | `true` | Per-stream JPEG snapshot enable |
@@ -963,14 +965,16 @@ device.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `enabled` | bool | `false` | Enable webcam daemon |
-| `device` | string | `/dev/video0` | UVC gadget device |
+| `device` | string | `auto` | UVC gadget device. `auto` picks the video node named after the gadget's USB controller (needed where the ISP registers video nodes of its own, T10/T20), else `/dev/video0` |
 | `jpeg_stream` | string | `jpeg0` | Ring for MJPEG 1080p |
 | `h264_stream` | string | `main` | Ring for H.264 1080p |
 | `jpeg_sub_stream` | string | `jpeg1` | Ring for MJPEG 360p |
 | `h264_sub_stream` | string | `sub` | Ring for H.264 360p |
-| `buffers` | int | `4` | V4L2 buffer count (2-8) |
-| `audio` | bool | `true` | Enable USB microphone |
+| `buffers` | int | `4` | V4L2 buffer count (2-8); 2 when MemTotal is below 64 MB. Each buffer holds half a byte per pixel, sized for compressed frames; a frame that does not fit is dropped and counted |
+| `audio` | bool | `true` | Enable USB microphone (UAC1, 16 kHz mono). Needs `[audio] codec = l16`; with another codec rwc warns and leaves the microphone off |
 | `audio_stream` | string | `audio` | Audio ring name (requires codec=l16) |
+| `console` | bool | `true` | Add a USB serial port with a root shell (`ttyGS0`) to the gadget |
+| `maxpacket` | int | `1024` | Mainline kernels only: bytes per USB microframe of the isochronous video endpoint, `1024`, `2048` or `3072`, as far as the SoC's USB FIFOs allow (T31: 2048 at most) |
 
 ---
 
